@@ -1,0 +1,114 @@
+# HOLOTYPE: plan
+
+A collection of 9,999 generated specimens, one for each number from 1 to 9,999. In botany a holotype is the single specimen that defines a species. Here every number is one: its form, inks, rarity and invented Latin name all come from the number, and they never change.
+
+Plain HTML and ES modules, no build step, no dependencies, no server state. Everything is computed in the browser from the number.
+
+## Source engine
+
+The specimens come from **AGAR** (`../agar/agar.js`). The alternatives were read and set aside:
+
+| project | why not the base |
+| --- | --- |
+| DITHER FLORA | 26 hand-made kinds in a fixed palette; there are no separate plates, so "one ink", "two inks" and "off register" have nothing to work on |
+| MISPRINT | has plates (Y/C/K/R), but its inks are fixed process colours that multiply into mixes, so a one-ink specimen loses most of what makes it MISPRINT |
+| PORE | raymarched 3D, too slow to draw a pack or an album page of 30+ cards at once |
+| **AGAR** | `generate(seed, opts)` is pure and fast. It returns a grid of ink *indices* and a per-ink offset rather than colours. It has `remap` to swap inks and `slip` to force or forbid misregistration. That is the whole rarity ladder already. |
+
+**Reuse decision: vendor one file, pinned.** HOLOTYPE is its own repo on its own Pages site, so it can't import `../agar/agar.js` at run time: the sibling folder doesn't exist on Pages. A submodule would be heavy for one file. So `vendor/agar.js` is an unchanged copy of `agar.js` at AGAR commit **2fbc145**, and `tools/sync-agar.sh` copies it again and prints the new commit. HOLOTYPE never edits the vendored file: card colours, frames and names live in HOLOTYPE's own modules, which read only `g`, `off`, `kind` and `style` from AGAR.
+
+A pinned copy matters for one more reason: **a number must always give the same card.** If AGAR changes a kind later, re-syncing would change thousands of cards. So a sync is a deliberate, versioned act (see "Stability" below).
+
+## Fixed facts
+
+- Numbers: 1 to 9,999, shown as `No. 0042`.
+- Seed: `seed(n) = hashSeed(n, SALT)`; every other choice hashes `n` with its own salt, so changing one part (names, say) never changes another (form).
+- Palette: paper `#f2ead8`, blue `#1d3b8f`, red `#e0452e`, green `#2f7a4a`, gold `#e8c547`.
+- Rarity is an **exact** ladder, not a die roll: a seeded shuffle of 1…9,999 gives the first 100 numbers *gilded*, the next 700 *rare*, the next 2,200 *uncommon* and the remaining 6,999 *common*. So there are exactly 100 gilded cards in existence, and the counts can be printed on the site.
+
+| rarity | share | count | frame metal | specimen |
+| --- | --- | --- | --- | --- |
+| common | 70% | 6,999 | pewter `#8a8a8a` | one ink |
+| uncommon | 22% | 2,200 | copper `#c27a3a` | two inks |
+| rare | 7% | 700 | silver `#c9c9d6` | two or three inks, plates off register |
+| gilded | 1% | 100 | gold leaf `#e8c547` | gold leaf plus one dark ink, off register |
+
+- Ink mapping: AGAR's inks in a specimen are ranked from dark to light. With one ink, the ranks alternate *ink, paper, ink…*, so contour bands survive as stripes instead of collapsing into a silhouette. With two inks they alternate *A, B, A…*. AGAR white always prints as bare paper.
+
+## Phases
+
+Each phase ends with the README updated in the same commit, a check in the preview, and the user's OK before the next one.
+
+### Phase 0: proof (done)
+
+- `index.html?n=42` draws card No. 42, front and back, from the vendored AGAR engine.
+- Draft rarity, ink mapping, frame metal and name, enough to judge the look.
+
+### What the proof found (input to phase 1)
+
+Measured over all 9,999 cards in Node (about 1 ms a card):
+
+- The rarity counts are exact: 100 / 700 / 2,200 / 6,999.
+- **904 cards are nearly blank** (under 3% of the well inked). Two causes: AGAR kinds that are small by nature (`colony`, `pill`), and the one-ink rule, which turns every other band to paper. No. 0001 (a `pill` in `stripes`) keeps only two specks. Fix in phase 1: a coverage floor that falls back to "all dark inks → ink" and pins a larger `span` for small kinds.
+- **249 uncommon cards print one ink**, and 75 rare ones too, because their AGAR specimen used only one ink. Fix: split a single AGAR ink by a Bayer threshold on its distance field, so it still gives two plates.
+- Names: 9,962 unique of 9,999 with the draft syllables. Phase 2 must make them all unique.
+- Gilded is the strongest look already. The pewter frame of a common card is close to the silver of a rare one at thumbnail size, so phase 2 needs more contrast between them.
+
+### Phase 1: seeded generator → card renderer
+
+- `holotype.js`: `card(n)` returns `{ n, seed, rarity, inks, name, el }` and is pure (runs in Node).
+- `render.js`: `drawFront(ctx, card, scale)` and `drawBack(ctx, scale)`, one card size (a 75 × 110 cell grid, drawn at any integer scale).
+- Front: specimen on its paper well, the metal frame with a dithered bevel, the number in mono, the name in italic serif, a small plate key (one swatch per ink).
+- Back: the same for every card, a herbarium-sheet pattern: ruled label, collector's box, a stamp.
+- Flip on click (CSS 3D, with a still fallback for `prefers-reduced-motion`).
+- `tools/check.mjs`: renders the data of all 9,999 cards in Node, asserts that the counts per rarity are exact, that no card is blank or nearly blank, and that `card(n)` is identical across two runs. It writes a hash of all 9,999 cards to `tools/golden.txt`.
+
+### Phase 2: rarity and names
+
+- Final rarity look: gold leaf as its own plate with a fine stochastic sheen, silver with a cooler highlight. The frame reads at a glance even in the album at thumbnail size.
+- Names: an invented two-part binomial, genus plus epithet, built from Latin-sounding syllables. The genus leans on the kind (worm-like, star-like…) and the epithet on the style (banded, dotted…), so names hint at the form. A blocklist and a check for real-word collisions. Every name is unique across the 9,999 (the check enforces it).
+- Optional author line in the herbarium manner (`Holot. 2026`).
+
+### Phase 3: pack and album
+
+- **Daily pack:** 4 cards, seeded by the local date (`YYYY-MM-DD`), always at least one uncommon or better. Opened with a fan animation; the same day always gives the same 4 cards on every device.
+- **Album:** saved in `localStorage` (a 9,999-bit set, about 1.25 KB). Pages of 30 slots; empty slots are hatched and show only the number; filled slots show a thumbnail with its frame metal. Filters by rarity and "missing only", and a count per rarity.
+- Past packs: you can open today's pack and (optionally) any missed day of the last 7, so a collection grows by at most 4 a day. Decided in this phase.
+- A card page: `card.html?n=42` with front, back, name, rarity and when it entered the album.
+
+### Phase 4: export and sharing
+
+- PNG export of a card (front, back, or both side by side) at 4×.
+- Album sharing: the 9,999-bit set, run-length encoded and then base64url, in the URL hash (`album.html#a=…`). A small album is a few dozen characters; a full one compresses to almost nothing. A shared album opens read-only beside your own, and shows which cards you're missing from it.
+- Pack PNG: the fanned 4 of the day, for posting.
+
+### Phase 5: achievements (optional)
+
+- Small seals awarded on the album page: first gilded, a full page of 30, all of one kind, a 7-day streak, 100 cards.
+- Computed from the album bits and the open log only, nothing else stored.
+
+### Phase 6: Pages site
+
+- Home: today's pack, a link to the album, the rarity ladder with exact counts, "pick a number" to see any card.
+- Favicons and a 1200 × 630 share image drawn from the engine (like AGAR's `tools/icons.mjs`).
+- README with images, English only; repo `saulofilho/holotype`; the user pushes and turns on Pages.
+
+## Stability
+
+A card is a promise: No. 42 must look the same next year. So:
+
+- `tools/golden.txt` holds a hash of every card's data. `tools/check.mjs` fails if any changes.
+- A change that alters cards (re-syncing AGAR, a new ink map) bumps a visible edition, `ED. 1` → `ED. 2`, and the old edition stays reachable with `?ed=1`. This is decided before 1.0; until then cards may still change.
+
+## Not doing
+
+- No server, accounts, trading or payments.
+- Nothing from MEK's Anchorites: only the general idea of a numbered seeded collection. No code, names, layout or art from it.
+
+## Run
+
+```bash
+python3 -m http.server 9133 --bind 127.0.0.1 --directory holotype
+```
+
+Open <http://127.0.0.1:9133/?n=42>.
