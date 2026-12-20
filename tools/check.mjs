@@ -2,7 +2,8 @@
 //   node tools/check.mjs           check (fails if any card changed)
 //   node tools/check.mjs --update  rewrite golden.txt after a deliberate change
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { card, MAX, RARITIES, FLOOR, extent as extentOf } from '../holotype.js';
+import { card, species, MAX, RARITIES, FLOOR, extent as extentOf } from '../holotype.js';
+import { BLOCK, MAX_GENUS, MAX_EPITHET } from '../names.js';
 
 const GOLDEN = new URL('./golden.txt', import.meta.url);
 const update = process.argv.includes('--update');
@@ -20,6 +21,7 @@ const key = (c) => [c.n, c.seed, c.rarity.id, c.name, c.kind, c.style, c.span, c
 const t0 = Date.now();
 const counts = {}, inkCount = {}, perCard = [];
 let total = 2166136261, sparse = 0;
+const names = new Map();
 for (let n = 1; n <= MAX; n++) {
   const c = card(n);
   const k = key(c);
@@ -31,6 +33,15 @@ for (let n = 1; n <= MAX; n++) {
   const cover = c.g.filter(Boolean).length / c.g.length, extent = extentOf(c.g, c.N);
   if (cover < 0.02 || extent < 0.3) fail(`No. ${n}: nearly blank (${(cover * 100).toFixed(1)}% inked, extent ${extent.toFixed(2)})`);
   if (cover < FLOOR) sparse++;
+
+  // names: unique, agree with the species, fit the card, not blocked
+  const sp = species(n), [genus, epithet] = c.name.split(' ');
+  if (sp.kind !== c.kind || sp.style !== c.style) fail(`No. ${n}: species() says ${sp.kind}/${sp.style}, AGAR drew ${c.kind}/${c.style}`);
+  if (names.has(c.name)) fail(`No. ${n}: name "${c.name}" already used by No. ${names.get(c.name)}`);
+  names.set(c.name, n);
+  if (!genus || !epithet || genus.length > MAX_GENUS || epithet.length > MAX_EPITHET) fail(`No. ${n}: name "${c.name}" does not fit`);
+  if (BLOCK.has(genus)) fail(`No. ${n}: blocked genus ${genus}`);
+  if ((c.rarity.id === 'gilded') !== epithet.startsWith('aureo')) fail(`No. ${n}: "aureo-" must mark gilded cards only`);
 
   const want = { common: 1, uncommon: 2, rare: 2, gilded: 2 }[c.rarity.id];
   if (c.inks.length < want) fail(`No. ${n}: ${c.rarity.id} with ${c.inks.length} ink(s)`);
@@ -57,6 +68,8 @@ else {
 console.log(`${MAX} cards in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 console.log('rarity  ', RARITIES.map((r) => `${r.id} ${counts[r.id]}`).join(' · '));
 console.log('inks    ', Object.entries(inkCount).sort().map(([k, v]) => `${k}: ${v}`).join(' · '));
+const genera = new Set([...names.keys()].map((k) => k.split(' ')[0]));
+console.log(`names    ${names.size} unique, ${genera.size} genera`);
 console.log(`sparse   ${sparse} under ${FLOOR * 100}% inked (allowed: thin forms such as worms and topo lines)`);
 console.log(`total    ${total.toString(16).padStart(8, '0')}${update ? '  (golden.txt written)' : ''}`);
 if (fails.length) { console.error(`\nFAIL ${fails.length}\n  ` + fails.slice(0, 20).join('\n  ')); process.exit(1); }

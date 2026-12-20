@@ -28,29 +28,54 @@ function grid() {
   return { d, set, get };
 }
 
-// metal frame, 4 cells wide: a dithered bevel from dark edge to bright inner lip
-function frame(G, metal, n, gilded) {
-  const [dk, md, lt] = metal.map(rgb);
+// Metal frame, 4 cells wide: a dithered bevel from dark edge to bright inner lip.
+// Each metal also has its own finish, so the four read apart by value and by
+// texture, even as a 34-pixel thumbnail in the album:
+//   pewter  matte and dark, no shine
+//   copper  warm, brushed along the rows
+//   silver  bright and cool, with diagonal glints
+//   gold    bright, sparkling, a second gold hairline and corner rosettes
+function frame(G, rarity, n) {
+  const [dk, md, lt] = rarity.metal.map(rgb), id = rarity.id;
+  const LIGHT = { common: -0.12, uncommon: 0, rare: 0.12, gilded: 0.1 }[id];
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
     const ring = Math.min(x, y, CW - 1 - x, CH - 1 - y);
     if (ring > 3) continue;
     // light from the upper left: top/left sides brighter
     const side = (x < y ? 0.15 : 0) + (x + y < (CW - 1 - x) + (CH - 1 - y) ? 0.12 : -0.12);
-    const t = [0.05, 0.55, 0.75, 0.3][ring] + side;
-    let c = t + (bay(x, y) - 0.5) * 0.5 < 0.35 ? dk : t + (bay(x, y) - 0.5) * 0.5 < 0.8 ? md : lt;
-    if (gilded && hash2(x, y, n) > 0.93) c = [255, 250, 220];
+    let t = [0.05, 0.55, 0.75, 0.3][ring] + side + LIGHT;
+    if (id === 'uncommon') t += (hash2(0, y, n + 5) - 0.5) * 0.35;        // brushed rows
+    if (id === 'rare' && ring > 0 && (x + y) % 19 < 2) t += 0.6;          // glints
+    const d = (bay(x, y) - 0.5) * 0.5;
+    let c = t + d < 0.35 ? dk : t + d < 0.8 ? md : lt;
+    if (id === 'gilded' && ring > 0 && hash2(x, y, n) > 0.9) c = [255, 250, 220];
     G.set(x, y, c);
   }
-  // inner hairline
-  for (let x = 5; x < CW - 5; x++) { G.set(x, 5, dk); G.set(x, CH - 6, dk); }
-  for (let y = 5; y < CH - 5; y++) { G.set(5, y, dk); G.set(CW - 6, y, dk); }
+  // inner hairline (gold gets a second one, in leaf)
+  const line = (k, col) => {
+    for (let x = k; x < CW - k; x++) { G.set(x, k, col); G.set(x, CH - 1 - k, col); }
+    for (let y = k; y < CH - k; y++) { G.set(k, y, col); G.set(CW - 1 - k, y, col); }
+  };
+  line(5, dk);
+  if (id === 'gilded') line(6, md);
+  // corner marks at the inner corners: none, a square, two rivets, a rosette
+  const corners = [[7, 7, 1, 1], [CW - 8, 7, -1, 1], [7, CH - 8, 1, -1], [CW - 8, CH - 8, -1, -1]];
+  for (const [cx, cy, sx, sy] of corners) {
+    if (id === 'uncommon') for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) G.set(cx + sx * i, cy + sy * j, md);
+    if (id === 'rare') { G.set(cx, cy, lt); G.set(cx + sx * 2, cy, md); G.set(cx, cy + sy * 2, md); }
+    if (id === 'gilded') {
+      G.set(cx + sx, cy + sy, lt);
+      for (const [i, j] of [[1, 0], [0, 1], [2, 1], [1, 2]]) G.set(cx + sx * i, cy + sy * j, md);
+      G.set(cx + sx * 1, cy + sy * 1, [255, 250, 220]);
+    }
+  }
 }
 
 const SX = 9, SY = 15; // specimen well position, cells
 
 export function drawFront(ctx, c, s = 4) {
-  const G = grid(), metal = c.rarity.metal, gilded = c.rarity.id === 'gilded';
-  frame(G, metal, c.n, gilded);
+  const G = grid(), metal = c.rarity.metal;
+  frame(G, c.rarity, c.n);
   // specimen well: a faint ruled box
   const well = rgb('#d9cfb8');
   for (let i = -1; i <= c.N; i++) { G.set(SX + i, SY - 1, well); G.set(SX + i, SY + c.N, well); G.set(SX - 1, SY + i, well); G.set(SX + c.N, SY + i, well); }

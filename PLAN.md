@@ -72,11 +72,19 @@ Result:
 - Golden total `7c1b2f06`. The page turns the card over in 3D on a click or `F`.
 - Not done here, moved to phase 2: frame contrast (pewter and silver), unique names.
 
-### Phase 2: rarity and names
+### Phase 2: rarity and names (done)
 
 - Final rarity look: gold leaf as its own plate with a fine stochastic sheen, silver with a cooler highlight. The frame reads at a glance even in the album at thumbnail size.
 - Names: an invented two-part binomial, genus plus epithet, built from Latin-sounding syllables. The genus leans on the kind (worm-like, star-like…) and the epithet on the style (banded, dotted…), so names hint at the form. A blocklist and a check for real-word collisions. Every name is unique across the 9,999 (the check enforces it).
 - Optional author line in the herbarium manner (`Holot. 2026`).
+
+Result:
+
+- Names: genus = root from the kind + a linking syllable + an ending with its gender; epithet = a stem from the style, agreeing in gender; gilded cards add *aureo-*. Kind and style come from AGAR's first two draws, so all names are settled in one pass of about 20 ms, in number order, redrawing on a clash. 9,999 unique names, 5,096 genera.
+- Frames: pewter darker and matte, copper brushed, silver bright with glints, gold with sparkle, a second hairline and corner rosettes. Corner marks grow with rarity. `tools/ladder.html` shows that they read apart at 34 × 50 px.
+- The check now also covers names (unique, fitting, not blocked, *aureo-* on gilded only) and confirms the shortcut that predicts kind and style. Golden total `2a1fb81c`: every card changed, because every name changed (allowed before 1.0).
+- Gold leaf was already its own plate with a stochastic sheen in phase 1. On gilded cards the dark ink takes only the darkest AGAR rank, so the specimen reads as mostly gold with dark accents. That was kept on purpose.
+- Skipped: the author line. The footer already says HOLOTYPE, and the edition mark (see Stability) will go there instead.
 
 ### Phase 3: pack and album
 

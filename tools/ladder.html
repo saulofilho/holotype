@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HOLOTYPE · rarity ladder</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #1a1612; color: #e8dfca; font: 12px/1.45 ui-monospace, Menlo, monospace; padding: 28px; }
+  h1 { font-size: 14px; letter-spacing: .3em; margin-bottom: 18px; }
+  .row { display: flex; gap: 22px; align-items: flex-end; margin-bottom: 26px; }
+  .row canvas { display: block; }
+  .big canvas { width: 225px; height: 330px; }
+  .thumbs { display: grid; grid-template-columns: repeat(12, 34px); gap: 4px; padding: 10px; background: #221d17; border: 1px solid #3a3226; width: max-content; }
+  .thumbs canvas { width: 34px; height: 50px; }
+  .cap { color: #9a8c72; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>RARITY LADDER</h1>
+<div class="row big" id="big"></div>
+<p class="cap">Album size (34 × 50 px), three of each, mixed:</p>
+<div class="thumbs" id="thumbs"></div>
+<script type="module">
+import { card, MAX, RARITIES } from '../holotype.js';
+import { drawFront } from '../render.js';
+
+// first numbers of each rarity, from No. 1 up
+const found = Object.fromEntries(RARITIES.map((r) => [r.id, []]));
+for (let n = 1; n <= MAX && Object.values(found).some((l) => l.length < 3); n++) {
+  const c = card(n);
+  if (found[c.rarity.id].length < 3) found[c.rarity.id].push(c);
+}
+const canvas = (c, s) => {
+  const cv = document.createElement('canvas');
+  cv.width = 75 * s; cv.height = 110 * s;
+  drawFront(cv.getContext('2d'), c, s);
+  cv.title = `No. ${c.n} · ${c.rarity.id} · ${c.name}`;
+  return cv;
+};
+for (const r of RARITIES.slice().reverse()) {
+  const d = document.createElement('div');
+  d.append(canvas(found[r.id][0], 3));
+  const p = document.createElement('p'); p.className = 'cap';
+  p.textContent = `${r.id} · No. ${found[r.id][0].n}`;
+  d.append(p);
+  document.getElementById('big').append(d);
+}
+const mixed = [0, 1, 2].flatMap((i) => RARITIES.map((r) => found[r.id][i]));
+for (const c of mixed) document.getElementById('thumbs').append(canvas(c, 2));
+</script>
+</body>
+</html>

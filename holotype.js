@@ -2,16 +2,17 @@
 // Every choice hashes n with its own salt, so changing one part never moves another.
 // Phase 0 draft: the rarity ladder is final in shape; ink map and names are drafts.
 
-import { generate, rng, hashSeed, hash2 } from './vendor/agar.js';
+import { generate, rng, hashSeed, hash2, KINDS, KIND_IDS } from './vendor/agar.js';
+import { makeName } from './names.js';
 
 export const MAX = 9999;
 export const PAPER = '#f2ead8';
 export const INKS = { blue: '#1d3b8f', red: '#e0452e', green: '#2f7a4a', gold: '#e8c547' };
 export const RARITIES = [
-  { id: 'gilded', label: 'GILDED', count: 100, metal: ['#7a5a12', '#e8c547', '#fff1a8'] },
-  { id: 'rare', label: 'RARE', count: 700, metal: ['#5f5f72', '#c9c9d6', '#f4f4fa'] },
-  { id: 'uncommon', label: 'UNCOMMON', count: 2200, metal: ['#6b3a14', '#c27a3a', '#f0b47a'] },
-  { id: 'common', label: 'COMMON', count: 6999, metal: ['#4a4a4a', '#8a8a8a', '#c4c4c4'] },
+  { id: 'gilded', label: 'GILDED', count: 100, metal: ['#6e4c0a', '#e0b83a', '#fff3b0'] },
+  { id: 'rare', label: 'RARE', count: 700, metal: ['#4a5068', '#c9cede', '#ffffff'] },
+  { id: 'uncommon', label: 'UNCOMMON', count: 2200, metal: ['#5a2c10', '#b8682c', '#f0a868'] },
+  { id: 'common', label: 'COMMON', count: 6999, metal: ['#3e3c3a', '#6e6a65', '#98938b'] },
 ];
 export const SPEC_N = 57; // specimen grid, in card cells
 
@@ -43,16 +44,32 @@ function plateInks(rarity, r) {
   return [pick(r, ['blue', 'green']), 'gold'];                 // gilded
 }
 
-// Draft binomial from syllables; phase 2 ties genus to kind and epithet to style.
-const G1 = ['Glo', 'Ver', 'Stel', 'Cor', 'Lu', 'Ama', 'Pha', 'Ser', 'Tri', 'Mon', 'Ra', 'Cel', 'Fu', 'Ori', 'Pel', 'Xan'];
-const G2 = ['meru', 'mi', 'la', 'ty', 'cu', 'no', 'si', 'ra', 'dio', 'pho', 'ce', 'ga'];
-const G3 = ['la', 'lus', 'ria', 'ops', 'nema', 'phora', 'ella', 'ium', 'ites', 'ana'];
-const E1 = ['vit', 'punc', 'stri', 'mac', 'ful', 'ocel', 'pal', 'ro', 'gem', 'tes', 'lam', 'ner'];
-const E2 = ['ta', 'tu', 'la', 'gi', 'li', 'ces', 'si', 'mi'];
-const E3 = ['ta', 'tus', 'lata', 'ensis', 'osa', 'ica', 'ina', 'aria', 'alis'];
+// Kind and style are AGAR's first two draws from the seed, made before any shape
+// is drawn, so every name can be settled in one cheap pass (tools/check.mjs
+// confirms they match generate()).
+export function species(n) {
+  const r = rng(hashSeed(n, SALT.form));
+  const kind = KIND_IDS[Math.floor(r() * KIND_IDS.length)];
+  const styles = KINDS[kind].styles;
+  return { kind, style: styles[Math.floor(r() * styles.length)] };
+}
+
+// Names: drawn in number order; a name already taken (or blocked) is drawn again,
+// so all 9,999 are unique and No. 1 always keeps the first claim.
+let NAMES = null;
 function nameOf(n) {
-  const r = rng(hashSeed(n, SALT.name));
-  return `${pick(r, G1)}${pick(r, G2)}${pick(r, G3)} ${pick(r, E1)}${pick(r, E2)}${pick(r, E3)}`;
+  if (!NAMES) {
+    NAMES = new Array(MAX + 1);
+    const taken = new Set();
+    for (let i = 1; i <= MAX; i++) {
+      const { kind, style } = species(i), gilded = rarityOf(i).id === 'gilded';
+      for (let a = 0; ; a++) {
+        const name = makeName(rng(hashSeed(hashSeed(i, SALT.name), a)), kind, style, gilded);
+        if (name && !taken.has(name)) { taken.add(name); NAMES[i] = name; break; }
+      }
+    }
+  }
+  return NAMES[n];
 }
 
 // Cells counted as "inked" in the well; a card under FLOOR reads as blank.
