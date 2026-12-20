@@ -130,11 +130,20 @@ Result:
 - Seals are rings stamped in one ink: blue for counts, red for copper and silver, gold for gold and days, green for page and variety. One not yet earned is hatched, with its progress. New seals stamp in on the pack page after the cards are turned.
 - The check covers nine known albums.
 
-### Phase 6: Pages site
+### Phase 6: Pages site (done)
 
 - Home: today's pack, a link to the album, the rarity ladder with exact counts, "pick a number" to see any card.
 - Favicons and a 1200 × 630 share image drawn from the engine (like AGAR's `tools/icons.mjs`).
 - README with images, English only; repo `saulofilho/holotype`; the user pushes and turns on Pages.
+
+Result:
+
+- The home stays the daily pack, now with a "The collection" section below: what HOLOTYPE is, the ladder with exact counts and shares, and "See any card: No. ___".
+- Favicons (`tools/icons.mjs`): card No. 4's banded star, cropped to its ink, in a blue frame on paper. SVG, 32 px and 180 px.
+- Share image (`tools/og.html`): the name, "9,999 specimens, one for each number", the ladder with counts, and three cards fanned (Nos. 1, 6 and 31: pewter, silver and gold).
+- README images (`tools/shots.sh`): the pack, the album with seals, a card page and the ladder. They're captured with headless Chrome in a throwaway profile. The demo album comes from `tools/demo.html`, which only runs on localhost, so it can never replace a visitor's album.
+- Open Graph and Twitter tags on the three pages, `.nojekyll`, and every link relative for the `/holotype/` path.
+- Left to the user: turning on Pages (Settings → Pages → `main`, root).
 
 ## Stability
 

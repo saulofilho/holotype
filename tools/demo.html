@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>HOLOTYPE · demo album</title></head>
+<body>
+<p id="msg">…</p>
+<script type="module">
+// For the README screenshots only: fills this browser's album with a demo
+// collection (the last 7 days' packs and the first page of numbers), then goes
+// on to ?go=. It refuses to run anywhere but this machine, so it can never
+// replace a visitor's album on the public site.
+import { load, save, openPack } from '../album.js';
+import { recentDays } from '../pack.js';
+
+const msg = document.getElementById('msg');
+if (!['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  msg.textContent = 'The demo album only runs on a local server.';
+} else {
+  const album = { v: 1, got: {}, opened: [] };
+  for (const day of recentDays().slice().reverse()) openPack(album, day);
+  for (let n = 1; n <= 30; n++) if (!album.got[n]) album.got[n] = ['2026-12-14', 1];
+  save(album);
+  const go = new URLSearchParams(location.search).get('go') || 'album.html';
+  location.replace('../' + go.replace(/^[a-z]+:|^\/+|\.\./gi, ''));
+}
+</script>
+</body>
+</html>

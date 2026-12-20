@@ -4,6 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HOLOTYPE · daily pack</title>
+<meta name="description" content="9,999 generated specimens, one for each number. Open a pack of four a day and keep them in an album on your device.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="theme-color" content="#1a1612">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HOLOTYPE">
+<meta property="og:title" content="HOLOTYPE: 9,999 specimens, one for each number">
+<meta property="og:description" content="9,999 generated specimens, one for each number. Open a pack of four a day and keep them in an album on your device.">
+<meta property="og:url" content="https://saulofilho.github.io/holotype/">
+<meta property="og:image" content="https://saulofilho.github.io/holotype/assets/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HOLOTYPE: three specimen cards fanned out (a pewter common, a silver rare and a gilded one) beside the rarity ladder: 6,999 common, 2,200 uncommon, 700 rare, 100 gilded.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="HOLOTYPE: 9,999 specimens, one for each number">
+<meta name="twitter:description" content="9,999 generated specimens, one for each number. Open a pack of four a day and keep them in an album on your device.">
+<meta name="twitter:image" content="https://saulofilho.github.io/holotype/assets/og.png">
+<meta name="twitter:image:alt" content="HOLOTYPE: three specimen cards fanned out (a pewter common, a silver rare and a gilded one) beside the rarity ladder: 6,999 common, 2,200 uncommon, 700 rare, 100 gilded.">
 <link rel="stylesheet" href="style.css">
 <style>
   .stage { min-height: 400px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 18px 0; }
@@ -41,6 +61,15 @@
   }
 
   .actions { display: flex; gap: 10px; align-items: center; }
+  .about { margin-top: 34px; border-top: 1px solid #3a3226; padding-top: 18px; display: grid; grid-template-columns: minmax(260px, 520px) minmax(260px, 420px); gap: 18px 48px; }
+  .about p { color: #bfb398; max-width: 520px; margin-top: 8px; }
+  .about p i { font-family: Georgia, serif; color: #f2ead8; }
+  .ladder { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; font-size: 12px; }
+  .ladder span { padding: 4px 10px; border-left: 8px solid var(--m); background: #221d17; display: grid; grid-template-columns: 90px 60px 1fr; }
+  .ladder b { font-weight: normal; color: #f2ead8; }
+  .pick { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+  .pick input { width: 90px; }
+  @media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
   .missed { margin-top: 30px; border-top: 1px solid #3a3226; padding-top: 14px; }
   .missed .days { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .missed button[aria-pressed="true"] { border-color: #e8c547; color: #f2ead8; }
@@ -65,6 +94,24 @@
   <h1>THIS WEEK'S PACKS</h1>
   <p class="cap">A pack keeps for seven days. Struck-out days are opened; click one to see its cards again.</p>
   <div class="days" id="days"></div>
+</section>
+
+<section class="about">
+  <div>
+    <h1>THE COLLECTION</h1>
+    <p>HOLOTYPE is a collection of 9,999 specimens, one for each number from 1 to 9,999. In botany, a holotype is the single specimen that defines a species. Here every number is one: its form, its inks, its rarity and its invented Latin name all grow from the number, so No. 42 is the same card for everyone, always.</p>
+    <p>Open a pack of four a day and keep them in your <a href="album.html">album</a>. It lives in this browser and nothing is sent anywhere. Some numbers print in one ink, some in two, some slip off register, and a hundred are leafed in gold.</p>
+    <form class="pick" id="pick">
+      <label for="pickN">See any card: No.</label>
+      <input id="pickN" type="number" min="1" max="9999" placeholder="42" required>
+      <button type="submit">Show</button>
+    </form>
+  </div>
+  <div>
+    <h1>RARITY</h1>
+    <div class="ladder" id="ladder"></div>
+    <p class="cap">The ladder is exact: a fixed shuffle of the numbers decides each card's rank, so there are 100 gilded cards in all, no more and no fewer.</p>
+  </div>
 </section>
 
 <script type="module">
@@ -199,6 +246,15 @@ function missed() {
     return b;
   }));
 }
+
+// the collection: ladder with exact counts, and a number to look up
+import('./holotype.js').then(({ RARITIES }) => {
+  const what = { common: 'one ink', uncommon: 'two inks', rare: 'off register', gilded: 'gold leaf' };
+  const metal = { common: 'pewter', uncommon: 'copper', rare: 'silver', gilded: 'gold' };
+  $('ladder').innerHTML = RARITIES.slice().reverse().map((r) =>
+    `<span class="m-${r.id}"><b>${r.id}</b>${(r.count / 99.99).toFixed(0)}%<em style="font-style:normal">${r.count.toLocaleString('en')} cards · ${what[r.id]} · ${metal[r.id]}</em></span>`).join('');
+});
+$('pick').onsubmit = (e) => { e.preventDefault(); location.href = `card.html?n=${Math.max(1, Math.min(9999, Number($('pickN').value) || 1))}`; };
 
 navCount(album);
 show(today);

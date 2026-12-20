@@ -1,8 +1,14 @@
 # HOLOTYPE
 
+![HOLOTYPE: three cards fanned beside the rarity ladder](assets/og.png)
+
 **A collection of 9,999 generated specimens, one for each number.** In botany a holotype is the single specimen that defines a species. Here every number from 1 to 9,999 is one: its form, inks, rarity and invented Latin name all come from the number, and they are always the same.
 
-Status: **phase 5.** Open a pack of 4 cards a day and keep them in an album on your device. Any card can also be looked up by number. Save cards and packs as PNG, share an album as a link, and earn seals as it grows. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. See [PLAN.md](PLAN.md) for what's left: the Pages site.
+Open a pack of 4 cards a day and keep them in an album on your device. You can look up any card by number, save cards and packs as PNG, share an album as a link, and earn seals as it grows. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. [PLAN.md](PLAN.md) has the phases and the decisions behind them.
+
+**Live:** <https://saulofilho.github.io/holotype/> (once GitHub Pages is on)
+
+![Today's pack, opened: four cards fanned, with their rarity and name](assets/readme/pack.jpg)
 
 ## Run
 
@@ -68,6 +74,8 @@ Both are then base64url. Lengths in characters:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | hash | 4 | 7 | 105 | 355 | 1,040 | 1,668 | 5 |
 
+![The album: the tally, twelve seals, and a page of 30 cards](assets/readme/album.jpg)
+
 ### The daily pack
 
 - 4 different numbers, drawn evenly from 1 to 9,999 by a seed made from the date (`YYYY-MM-DD`, local time). The same date gives the same pack on every device.
@@ -85,6 +93,8 @@ Kept in `localStorage` under `holotype.album.v1`, and it never leaves the browse
 ```
 
 For each card: the day it first came out of a pack, and how many times it has come out. `opened` lists the days already opened, so a day can't be opened twice. A damaged entry starts a fresh album rather than breaking the page.
+
+![The card page: No. 0031, a gilded card, with its details](assets/readme/card.jpg)
 
 ### Card page controls
 
@@ -128,7 +138,9 @@ The frame's metal shows the rarity. The four metals differ in value and in textu
 | rare | silver | bright and cool, diagonal glints | rivets |
 | gilded | gold | sparkle, a second gold hairline | rosettes |
 
-`tools/ladder.html` shows one card of each rarity, plus a strip of album-size thumbnails.
+`tools/ladder.html` shows one card of each rarity, plus a strip of album-size thumbnails:
+
+![One card of each rarity, and a strip of album-size thumbnails](assets/readme/ladder.jpg)
 
 ## Check
 
@@ -187,6 +199,36 @@ Palette: paper `#f2ead8`, blue `#1d3b8f`, red `#e0452e`, green `#2f7a4a`, gold `
 | `tools/ladder.html` | the four rarities, full size and album size |
 | `tools/golden.txt` | one hash per card, plus a total |
 | `vendor/agar.js` | the specimen engine from [AGAR](https://github.com/saulofilho/AGAR), an unchanged copy pinned at commit `2fbc145` |
+| `tools/icons.mjs` | draws the favicons from card No. 4 (Node, no dependencies) |
+| `tools/og.html` | draws the 1200 × 630 share image |
+| `tools/demo.html` | fills a demo album for the screenshots; runs only on localhost |
+| `tools/shots.sh` | captures the share image and the README images with headless Chrome |
+| `assets/` | `icon.svg`, `icon-32.png`, `icon-180.png`, `og.png`, and `readme/` |
+| `.nojekyll` | tells GitHub Pages to serve the files as they are |
 | `tools/sync-agar.sh` | copies `agar.js` again from the sibling folder and prints its commit |
 
 The specimens come from AGAR because its engine returns ink *indices* per cell and an offset per plate, so one ink, two inks and off register are just different ink maps over the same shape. The copy is pinned because a number must keep its card: re-syncing AGAR is a deliberate change (see "Stability" in the plan).
+
+## Images
+
+The favicon is card No. 4's specimen in a blue frame. The share image and the README images are drawn by the pages themselves. With the server running on port 9133, from the `holotype` folder:
+
+```bash
+node tools/icons.mjs
+```
+
+```bash
+sh tools/shots.sh
+```
+
+`shots.sh` uses a throwaway Chrome profile. The pack and album shots load a demo album (the last seven days' packs and the first page of numbers) from `tools/demo.html`, which refuses to run anywhere but localhost. Your own album is never touched. The pack shot shows the pack of the day the script runs.
+
+## Deploying to GitHub Pages
+
+The site is the repository's root, with no build step:
+
+1. Push `main` to `saulofilho/holotype`.
+2. In the repository's **Settings → Pages**, set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`.
+3. The site appears at <https://saulofilho.github.io/holotype/>.
+
+Every link is relative, so the pages work under the `/holotype/` path. The share tags point at `https://saulofilho.github.io/holotype/`. A card, a pack and an album need nothing from a server. An album lives in each visitor's own browser.

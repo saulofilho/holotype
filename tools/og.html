@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HOLOTYPE · share image</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #1a1612; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="og" width="1200" height="630"></canvas>
+<script type="module">
+// 1200 × 630: the name and the ladder on the left, three cards fanned on the right.
+import { card, RARITIES, PAPER, INKS } from '../holotype.js';
+import { drawFront, CW, CH } from '../render.js';
+
+const cv = document.getElementById('og'), ctx = cv.getContext('2d'), W = 1200, H = 630;
+ctx.fillStyle = '#1a1612';
+ctx.fillRect(0, 0, W, H);
+// faint ruled paper strip under the cards
+ctx.fillStyle = PAPER + '10';
+for (let x = -H; x < W; x += 22) { ctx.save(); ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.lineWidth = 2; ctx.strokeStyle = '#f2ead80d'; ctx.stroke(); ctx.restore(); }
+
+ctx.fillStyle = '#f2ead8';
+ctx.font = 'bold 64px ui-monospace, Menlo, monospace';
+ctx.fillText('HOLOTYPE', 64, 140);
+ctx.fillStyle = '#e8c547';
+ctx.fillRect(64, 160, 120, 5);
+ctx.fillStyle = '#bfb398';
+ctx.font = 'italic 30px Georgia, serif';
+ctx.fillText('9,999 specimens,', 64, 222);
+ctx.fillText('one for each number.', 64, 262);
+ctx.font = '17px ui-monospace, Menlo, monospace';
+ctx.fillStyle = '#9a8c72';
+ctx.fillText('A pack of four a day. An album on your device.', 64, 306);
+
+const metal = { common: '#6e6a65', uncommon: '#b8682c', rare: '#c9cede', gilded: '#e0b83a' };
+RARITIES.slice().reverse().forEach((r, i) => {
+  const y = 372 + i * 46;
+  ctx.fillStyle = '#221d17'; ctx.fillRect(64, y, 400, 36);
+  ctx.fillStyle = metal[r.id]; ctx.fillRect(64, y, 10, 36);
+  ctx.fillStyle = '#f2ead8'; ctx.font = '18px ui-monospace, Menlo, monospace';
+  ctx.fillText(r.id.toUpperCase(), 90, y + 24);
+  ctx.fillStyle = '#9a8c72';
+  ctx.fillText(r.count.toLocaleString('en'), 300, y + 24);
+});
+
+// three cards: a common, a rare and a gilded one, fanned
+const picks = [1, 6, 31];
+const s = 4, cw = CW * s, ch = CH * s;
+picks.forEach((n, i) => {
+  const c = card(n), side = document.createElement('canvas');
+  side.width = cw; side.height = ch;
+  drawFront(side.getContext('2d'), c, s);
+  ctx.save();
+  ctx.translate(790 + i * 150, 330 + (i === 1 ? -14 : 10));
+  ctx.rotate([-9, -1, 8][i] * Math.PI / 180);
+  ctx.shadowColor = '#000c'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 14;
+  ctx.drawImage(side, -cw / 2, -ch / 2);
+  ctx.restore();
+});
+document.title = 'ready';
+</script>
+</body>
+</html>
