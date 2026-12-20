@@ -21,6 +21,14 @@
   .grid .x { position: absolute; right: -4px; top: -6px; background: #e8c547; color: #2a2118; font-size: 10px; padding: 0 4px; font-weight: bold; }
   .pager { display: flex; gap: 10px; align-items: center; margin-top: 16px; color: #9a8c72; }
   .none { color: #9a8c72; padding: 40px 10px; width: 500px; }
+  .banner { background: #221d17; border: 1px solid #4a3f30; border-left: 6px solid #e8c547; padding: 10px 14px; margin-bottom: 16px; max-width: 640px; }
+  .banner.bad { border-left-color: #e0452e; }
+  .banner b { color: #f2ead8; font-weight: normal; }
+  .share { display: flex; gap: 8px; align-items: center; margin: -4px 0 18px; flex-wrap: wrap; }
+  .share input { width: 420px; max-width: 100%; font-size: 11px; }
+  .grid .mine { position: absolute; left: -4px; top: -6px; font-size: 10px; padding: 0 4px; font-weight: bold; }
+  .grid .mine.yes { background: #2f7a4a; color: #f2ead8; }
+  .grid .mine.no { background: #e0452e; color: #f2ead8; }
   @media (max-width: 620px) { .grid { grid-template-columns: repeat(4, 75px); } }
 </style>
 </head>
@@ -32,7 +40,13 @@
   <a href="card.html">Card</a>
   <span class="count" id="count"></span>
 </nav>
-<p class="sub">Every card you have opened, kept in this browser. Empty slots wait for their number.</p>
+<p class="sub" id="lede">Every card you have opened, kept in this browser. Empty slots wait for their number.</p>
+<div class="banner" id="banner" hidden></div>
+<div class="share" id="share">
+  <button type="button" id="shareBtn">Share my album</button>
+  <input id="shareUrl" readonly hidden aria-label="Link to your album">
+  <span class="cap" id="shareNote" style="margin:0"></span>
+</div>
 <div class="tally" id="tally"></div>
 <div class="tools">
   <label>Rarity
@@ -66,11 +80,47 @@
 import { card, rarityOf, MAX, RARITIES, pad } from './holotype.js';
 import { load } from './album.js';
 import { cardCanvas, navCount } from './ui.js';
+import { encode, decode } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const PER = 30;
 const album = load();
 navCount(album);
+const mine = (n) => Boolean(album.got[n]);
+
+// A shared album arrives as #a=… and opens read-only, beside your own.
+let theirs = null;
+const code = new URLSearchParams(location.hash.slice(1)).get('a');
+if (code) {
+  try { theirs = new Set(decode(code)); } catch {
+    $('banner').hidden = false;
+    $('banner').className = 'banner bad';
+    $('banner').textContent = 'This album link is damaged, so it can\'t be read. Showing your own album.';
+  }
+}
+// a pasted link that only changes the hash would not reload the page
+addEventListener('hashchange', () => location.reload());
+const has = (n) => (theirs ? theirs.has(n) : mine(n));
+if (theirs) {
+  const both = [...theirs].filter(mine).length;
+  $('lede').textContent = 'A shared album, read-only. Green marks a card you have too; red, one you are missing.';
+  $('banner').hidden = false;
+  $('banner').innerHTML = `<b>${theirs.size.toLocaleString('en')}</b> cards in this album. You have <b>${both}</b> of them; <b>${theirs.size - both}</b> are missing from yours. <a href="album.html">Back to my album</a>`;
+  $('share').hidden = true;
+  document.title = 'HOLOTYPE · shared album';
+  $('which').innerHTML = '<option value="all">every slot</option><option value="have">their cards</option><option value="missing">their cards I\'m missing</option><option value="both">their cards I have too</option>';
+}
+$('shareBtn').onclick = async () => {
+  const n = Object.keys(album.got).length;
+  const url = new URL('album.html', location.href);
+  url.hash = 'a=' + encode(Object.keys(album.got).map(Number));
+  $('shareUrl').hidden = false;
+  $('shareUrl').value = url.href;
+  $('shareUrl').select();
+  let copied = false;
+  try { await navigator.clipboard.writeText(url.href); copied = true; } catch { /* the field stays selected for a manual copy */ }
+  $('shareNote').textContent = `${n} cards, ${url.hash.length - 3} characters. ${copied ? 'Copied.' : 'Copy the link above.'} Only which numbers you have travels: no dates.`;
+};
 
 // state lives in the URL: ?page=3&rarity=rare&which=missing
 const q = new URLSearchParams(location.search);
@@ -79,7 +129,7 @@ $('rarity').value = state.rarity;
 $('which').value = state.which;
 
 const tally = Object.fromEntries(RARITIES.map((r) => [r.id, 0]));
-for (const n of Object.keys(album.got)) tally[rarityOf(Number(n)).id]++;
+for (const n of theirs ? theirs : Object.keys(album.got).map(Number)) tally[rarityOf(n).id]++;
 $('tally').innerHTML = RARITIES.slice().reverse().map((r) =>
   `<span class="m-${r.id}"><span class="metal"></span>${r.id} <b>${tally[r.id]}</b> / ${r.count.toLocaleString('en')}</span>`).join('');
 
@@ -87,9 +137,15 @@ function list() {
   const out = [];
   for (let n = 1; n <= MAX; n++) {
     if (state.rarity && rarityOf(n).id !== state.rarity) continue;
-    const have = Boolean(album.got[n]);
-    if (state.which === 'have' && !have) continue;
-    if (state.which === 'missing' && have) continue;
+    const have = has(n);
+    if (theirs) {
+      if (state.which === 'have' && !have) continue;
+      if (state.which === 'missing' && !(have && !mine(n))) continue;
+      if (state.which === 'both' && !(have && mine(n))) continue;
+    } else {
+      if (state.which === 'have' && !have) continue;
+      if (state.which === 'missing' && have) continue;
+    }
     out.push(n);
   }
   return out;
@@ -103,10 +159,10 @@ function render() {
   if (state.page > 1) params.set('page', state.page);
   if (state.rarity) params.set('rarity', state.rarity);
   if (state.which !== 'all') params.set('which', state.which);
-  history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
+  history.replaceState(null, '', (params.size ? `?${params}` : location.pathname) + location.hash);
 
   $('grid').replaceChildren(...shown.map((n) => {
-    if (!album.got[n]) {
+    if (!has(n)) {
       const e = document.createElement('div');
       e.className = 'empty';
       e.textContent = pad(n);
@@ -118,13 +174,21 @@ function render() {
     a.title = `No. ${pad(n)} · ${c.name} · ${c.rarity.id}`;
     a.setAttribute('aria-label', `No. ${n}, ${c.name}, ${c.rarity.id}`);
     a.append(cardCanvas(c, 1));
-    if (album.got[n][1] > 1) { const x = document.createElement('span'); x.className = 'x'; x.textContent = `×${album.got[n][1]}`; a.append(x); }
+    if (!theirs && album.got[n][1] > 1) { const x = document.createElement('span'); x.className = 'x'; x.textContent = `×${album.got[n][1]}`; a.append(x); }
+    if (theirs) {
+      const m = document.createElement('span');
+      m.className = 'mine ' + (mine(n) ? 'yes' : 'no');
+      m.textContent = mine(n) ? '✓' : '·';
+      m.title = mine(n) ? 'you have it too' : 'missing from your album';
+      a.append(m);
+      a.setAttribute('aria-label', `No. ${n}, ${c.name}, ${c.rarity.id}, ${mine(n) ? 'you have it too' : 'missing from your album'}`);
+    }
     return a;
   }));
   if (!shown.length) {
     const none = document.createElement('p');
     none.className = 'none';
-    none.textContent = state.which === 'have' ? 'No cards here yet. Open today\'s pack to start.' : 'Nothing missing here: every card of this kind is in your album.';
+    none.textContent = theirs ? 'No cards match this filter.' : state.which === 'have' ? 'No cards here yet. Open today\'s pack to start.' : 'Nothing missing here: every card of this kind is in your album.';
     $('grid').replaceChildren(none);
   }
   $('page').textContent = `page ${state.page} / ${pages} · ${all.length.toLocaleString('en')} slots`;

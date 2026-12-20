@@ -103,11 +103,19 @@ Result:
 - Check: ten years of packs (3,653 days) pass the rules. Shares: common 63.6%, uncommon 26.4%, rare 8.8%, gilded 1.2%, with 7,667 different cards seen. Opening a day twice changes nothing. The golden is unchanged (`2a1fb81c`).
 - No anti-cheat: packs follow the device clock. There's no server to check against, and none is planned.
 
-### Phase 4: export and sharing
+### Phase 4: export and sharing (done)
 
 - PNG export of a card (front, back, or both side by side) at 4×.
 - Album sharing: the 9,999-bit set, run-length encoded and then base64url, in the URL hash (`album.html#a=…`). A small album is a few dozen characters; a full one compresses to almost nothing. A shared album opens read-only beside your own, and shows which cards you're missing from it.
 - Pack PNG: the fanned 4 of the day, for posting.
+
+Result:
+
+- "4×" means 4 times the screen size, which is 16 px per cell, the same scale as DITHER FLORA's PNG. A card is 1200 × 1760, both sides 2784 × 2016, and a pack 2400 × 1500 (cards at 8 px a cell, rotated, on ruled paper with the date and numbers).
+- Share link: the shorter of run-length varints (`r`) and the raw bit set (`b`), in base64url. The plan's "a few dozen characters" was optimistic: a week's 28 cards take 105 characters, and any album takes at most 1,668. Gap coding (Rice or Elias) would roughly halve the small ones. Not worth it yet.
+- The shared view is read-only, in the same album page: a banner with have / missing counts, green or red marks per card, and filters for theirs, missing and shared. A damaged link says so and falls back to your own album.
+- The check covers the round trip for 10 albums, URL safety, and refusal of 5 damaged strings.
+- Downloads were checked in the preview by intercepting the link click, so no files were written.
 
 ### Phase 5: achievements (optional)
 

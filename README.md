@@ -2,7 +2,7 @@
 
 **A collection of 9,999 generated specimens, one for each number.** In botany a holotype is the single specimen that defines a species. Here every number from 1 to 9,999 is one: its form, inks, rarity and invented Latin name all come from the number, and they are always the same.
 
-Status: **phase 3.** Open a pack of 4 cards a day and keep them in an album on your device. Any card can also be looked up by number. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. See [PLAN.md](PLAN.md) for the phases ahead: PNG export, shareable albums and the Pages site.
+Status: **phase 4.** Open a pack of 4 cards a day and keep them in an album on your device. Any card can also be looked up by number. Save cards and packs as PNG, and share an album as a link. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. See [PLAN.md](PLAN.md) for what's left: optional achievements and the Pages site.
 
 ## Run
 
@@ -18,9 +18,34 @@ Open <http://127.0.0.1:9133/>.
 
 | page | what it does |
 | --- | --- |
-| **Pack** (`index.html`) | today's pack, sealed. **Open the pack** fans out 4 cards face down; click each to turn it over, or **Turn them all over**. New cards are marked NEW. Below, the last seven days: a pack keeps for a week, so a missed day can still be opened, and an opened day shows its cards again. |
-| **Album** (`album.html`) | every number in pages of 30. Cards you have show their front, with ×2 when you've opened a card more than once; empty slots are hatched and show only the number. Filter by rarity, show every slot, only your cards or only the missing ones, and jump to a number. The tally shows how many of each rarity you have. Page and filters live in the URL. |
-| **Card** (`card.html?n=42`) | any card by number, front and back, with its name, rarity, inks and the day it entered your album. |
+| **Pack** (`index.html`) | today's pack, sealed. **Open the pack** fans out 4 cards face down; click each to turn it over, or **Turn them all over**. New cards are marked NEW. **Save pack PNG** saves the four in a fan. Below, the last seven days: a pack keeps for a week, so a missed day can still be opened, and an opened day shows its cards again. |
+| **Album** (`album.html`) | every number in pages of 30. Cards you have show their front, with ×2 when you've opened a card more than once; empty slots are hatched and show only the number. Filter by rarity, show every slot, only your cards or only the missing ones, and jump to a number. The tally shows how many of each rarity you have. Page and filters live in the URL. **Share my album** makes a link to it. |
+| **Card** (`card.html?n=42`) | any card by number, front and back, with its name, rarity, inks and the day it entered your album. PNG of the front, the back, or both. |
+
+### PNG export
+
+| what | size | file |
+| --- | --- | --- |
+| a card, front or back | 1200 × 1760 (16 px per cell: 4× the screen size) | `holotype-0042-front.png` |
+| a card, both sides | 2784 × 2016, side by side on the page's dark ground | `holotype-0042-both.png` |
+| a day's pack | 2400 × 1500, the four fanned out on ruled paper, with the date and numbers | `holotype-pack-2026-12-20.png` |
+
+### Sharing an album
+
+**Share my album** puts the album in the link's hash, `album.html#a=…`, and copies the link. Only which numbers you have travels: no dates and no counts. A hash never reaches a server.
+
+The link opens a read-only view of that album beside your own. The banner says how many of its cards you have and how many you're missing. Each card is marked green if you have it too and red if you don't. **Show** filters to their cards, the ones you're missing, or the ones you share.
+
+The string (`share.js`) is the shorter of two encodings, marked by its first letter:
+
+- `r`: the lengths of the alternating runs over 1…9,999 (absent, present, absent…), as base-128 varints. This suits a small album or a nearly full one.
+- `b`: the raw 9,999-bit set, 1,250 bytes. Any album fits in this.
+
+Both are then base64url. Lengths in characters:
+
+| album | empty | 1 card | 28 (a week) | 120 | 400 | 2,000 or more | full |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| hash | 4 | 7 | 105 | 355 | 1,040 | 1,668 | 5 |
 
 ### The daily pack
 
@@ -101,6 +126,7 @@ The check builds all 9,999 cards twice. It fails if:
 - the kind and style that `species(n)` predicts differ from what AGAR drew;
 - over ten years of dates, a pack has fewer than 4 different cards, has no uncommon or better, or comes out differently on two calls;
 - opening the same day twice changes the album;
+- an album doesn't survive the trip through a share link (empty, one card, the last card, full, and six random sizes), a link isn't URL-safe, or a damaged link is accepted;
 - any card differs from `tools/golden.txt`, the stored hash of every card.
 
 After a deliberate change, run `node tools/check.mjs --update` and commit the new `golden.txt` with it.
@@ -127,6 +153,8 @@ Palette: paper `#f2ead8`, blue `#1d3b8f`, red `#e0452e`, green `#2f7a4a`, gold `
 | `render.js` | `drawFront(ctx, card, scale)` and `drawBack(ctx, scale)` on a 75 × 110 cell grid |
 | `pack.js` | `packFor(day)`, `dayKey()`, `recentDays()`. Pure, runs in Node. |
 | `album.js` | load, save and open a pack into the album (`localStorage`) |
+| `share.js` | `encode(numbers)` and `decode(string)` for album links. Pure, runs in Node. |
+| `export.js` | PNG downloads: `cardPNG(n, side)` and `packPNG(day)` |
 | `ui.js` | DOM helpers: a card canvas, a card that turns over, the nav count |
 | `style.css` | shared page style and the turn-over card |
 | `index.html` | the daily pack (an old `?n=` link goes on to the card page) |

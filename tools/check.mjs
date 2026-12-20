@@ -7,6 +7,8 @@ import { BLOCK, MAX_GENUS, MAX_EPITHET } from '../names.js';
 import { packFor, dayKey, PACK_SIZE } from '../pack.js';
 import { rarityOf } from '../holotype.js';
 import { openPack } from '../album.js';
+import { encode, decode } from '../share.js';
+import { rng } from '../vendor/agar.js';
 
 const GOLDEN = new URL('./golden.txt', import.meta.url);
 const update = process.argv.includes('--update');
@@ -78,6 +80,29 @@ for (let i = 0; i < 3653; i++) {
   if (openPack(a, '2026-12-20').some((c) => c.fresh) || JSON.stringify(a) !== before) fail('album: opening a pack twice changed the album');
 }
 
+// sharing: every album survives the trip through the URL, and stays short
+const shareLen = {};
+{
+  const r = rng(4242);
+  const cases = { empty: [], one: [1], last: [9999], full: Array.from({ length: MAX }, (_, i) => i + 1) };
+  for (const size of [28, 120, 400, 2000, 5000, 9000]) {
+    const set = new Set();
+    while (set.size < size) set.add(1 + Math.floor(r() * MAX));
+    cases[size] = [...set].sort((a, b) => a - b);
+  }
+  for (const [k, list] of Object.entries(cases)) {
+    const s = encode(list);
+    shareLen[k] = s.length;
+    if (decode(s).join() !== list.join()) fail(`share: album "${k}" does not round-trip`);
+    if (!/^[rb][A-Za-z0-9_-]*$/.test(s)) fail(`share: album "${k}" is not URL-safe`);
+  }
+  for (const bad of ['', 'x', 'rA', 'b' + 'A'.repeat(10), 'r!!']) {
+    let threw = false;
+    try { decode(bad); } catch { threw = true; }
+    if (!threw) fail(`share: damaged string "${bad}" was accepted`);
+  }
+}
+
 const head = `# HOLOTYPE golden hashes: one line per card (No. 1 first), then the total.\n# Regenerate only for a deliberate change: node tools/check.mjs --update\n`;
 const golden = head + perCard.join('\n') + `\ntotal ${total.toString(16).padStart(8, '0')}\n`;
 if (update) writeFileSync(GOLDEN, golden);
@@ -95,6 +120,7 @@ const genera = new Set([...names.keys()].map((k) => k.split(' ')[0]));
 console.log(`names    ${names.size} unique, ${genera.size} genera`);
 const pc = packDays * PACK_SIZE;
 console.log(`packs    ${packDays} days · ` + RARITIES.slice().reverse().map((r) => `${r.id} ${((packRarity[r.id] || 0) / pc * 100).toFixed(1)}%`).join(' · ') + ` · ${seen.size} different cards`);
+console.log('share    ' + Object.entries(shareLen).map(([k, v]) => `${k}: ${v}`).join(' · ') + ' characters');
 console.log(`sparse   ${sparse} under ${FLOOR * 100}% inked (allowed: thin forms such as worms and topo lines)`);
 console.log(`total    ${total.toString(16).padStart(8, '0')}${update ? '  (golden.txt written)' : ''}`);
 if (fails.length) { console.error(`\nFAIL ${fails.length}\n  ` + fails.slice(0, 20).join('\n  ')); process.exit(1); }

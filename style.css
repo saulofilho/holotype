@@ -1,5 +1,6 @@
 /* HOLOTYPE: shared page style. Paper #f2ead8, blue #1d3b8f, red #e0452e, green #2f7a4a, gold #e8c547. */
 * { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
 body { background: #1a1612; color: #e8dfca; font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; padding: 28px 32px 48px; }
 a { color: #e8c547; }
 nav { display: flex; gap: 22px; align-items: baseline; margin-bottom: 26px; border-bottom: 1px solid #3a3226; padding-bottom: 12px; }

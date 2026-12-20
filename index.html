@@ -72,6 +72,7 @@ import { card, pad } from './holotype.js';
 import { packFor, dayKey, recentDays } from './pack.js';
 import { load, save, openPack, isOpened } from './album.js';
 import { flipCard, navCount } from './ui.js';
+import { packPNG } from './export.js';
 
 // a numbered card link from the old single-card page
 const q = new URLSearchParams(location.search);
@@ -153,7 +154,11 @@ function done() {
   const p = document.createElement('p');
   p.className = 'cap';
   p.innerHTML = day === today ? 'In your album. The next pack comes tomorrow. <a href="album.html">See the album</a>' : '<a href="album.html">See the album</a>';
-  return p;
+  const save = button('Save pack PNG', () => packPNG(day));
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;gap:14px;align-items:center';
+  wrap.append(save, p);
+  return wrap;
 }
 
 function show(key) {
