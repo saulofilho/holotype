@@ -21,7 +21,7 @@ const pick = (r, list) => list[Math.floor(r() * list.length)];
 
 // Exact ladder: one seeded shuffle of 1..9999, cut into 100 / 700 / 2200 / 6999.
 let RANK = null;
-function rarityOf(n) {
+export function rarityOf(n) {
   if (!RANK) {
     const order = Array.from({ length: MAX }, (_, i) => i + 1), r = rng(SALT.rarity);
     for (let i = MAX - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }

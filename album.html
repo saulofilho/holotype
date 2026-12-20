@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOLOTYPE · album</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .tally { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 18px; font-size: 12px; color: #bfb398; }
+  .tally b { color: #f2ead8; font-weight: normal; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 18px; }
+  .tools label { color: #9a8c72; display: flex; gap: 6px; align-items: center; }
+  .tools input[type="number"] { width: 80px; }
+  .book { background: #221d17; border: 1px solid #3a3226; padding: 18px; width: max-content; max-width: 100%; box-shadow: inset 0 0 0 6px #1d1914; }
+  .grid { display: grid; grid-template-columns: repeat(6, 75px); gap: 10px; }
+  .grid a, .grid .empty { width: 75px; height: 110px; display: block; position: relative; }
+  .grid canvas { width: 75px; height: 110px; display: block; image-rendering: pixelated; box-shadow: 0 3px 8px #0009; }
+  .grid a:hover canvas, .grid a:focus-visible canvas { transform: translateY(-3px); box-shadow: 0 8px 14px #000b; }
+  .grid .empty { background: repeating-linear-gradient(45deg, #2a241c 0 3px, #221d17 3px 6px); border: 1px dashed #4a3f30;
+    color: #6d6250; font-size: 11px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+  .grid .x { position: absolute; right: -4px; top: -6px; background: #e8c547; color: #2a2118; font-size: 10px; padding: 0 4px; font-weight: bold; }
+  .pager { display: flex; gap: 10px; align-items: center; margin-top: 16px; color: #9a8c72; }
+  .none { color: #9a8c72; padding: 40px 10px; width: 500px; }
+  @media (max-width: 620px) { .grid { grid-template-columns: repeat(4, 75px); } }
+</style>
+</head>
+<body>
+<nav>
+  <a class="mark" href="./">HOLOTYPE</a>
+  <a href="./">Pack</a>
+  <a href="album.html" aria-current="page">Album</a>
+  <a href="card.html">Card</a>
+  <span class="count" id="count"></span>
+</nav>
+<p class="sub">Every card you have opened, kept in this browser. Empty slots wait for their number.</p>
+<div class="tally" id="tally"></div>
+<div class="tools">
+  <label>Rarity
+    <select id="rarity">
+      <option value="">all</option>
+      <option value="common">common</option>
+      <option value="uncommon">uncommon</option>
+      <option value="rare">rare</option>
+      <option value="gilded">gilded</option>
+    </select>
+  </label>
+  <label>Show
+    <select id="which">
+      <option value="all">every slot</option>
+      <option value="have">cards I have</option>
+      <option value="missing">missing only</option>
+    </select>
+  </label>
+  <form id="jump" style="display:contents">
+    <label>Go to No. <input id="goto" type="number" min="1" max="9999"></label>
+  </form>
+</div>
+<div class="book"><div class="grid" id="grid"></div></div>
+<div class="pager">
+  <button id="prev" aria-label="Previous page">←</button>
+  <span id="page"></span>
+  <button id="next" aria-label="Next page">→</button>
+</div>
+
+<script type="module">
+import { card, rarityOf, MAX, RARITIES, pad } from './holotype.js';
+import { load } from './album.js';
+import { cardCanvas, navCount } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const PER = 30;
+const album = load();
+navCount(album);
+
+// state lives in the URL: ?page=3&rarity=rare&which=missing
+const q = new URLSearchParams(location.search);
+const state = { page: Math.max(1, Number(q.get('page')) || 1), rarity: q.get('rarity') || '', which: q.get('which') || 'all' };
+$('rarity').value = state.rarity;
+$('which').value = state.which;
+
+const tally = Object.fromEntries(RARITIES.map((r) => [r.id, 0]));
+for (const n of Object.keys(album.got)) tally[rarityOf(Number(n)).id]++;
+$('tally').innerHTML = RARITIES.slice().reverse().map((r) =>
+  `<span class="m-${r.id}"><span class="metal"></span>${r.id} <b>${tally[r.id]}</b> / ${r.count.toLocaleString('en')}</span>`).join('');
+
+function list() {
+  const out = [];
+  for (let n = 1; n <= MAX; n++) {
+    if (state.rarity && rarityOf(n).id !== state.rarity) continue;
+    const have = Boolean(album.got[n]);
+    if (state.which === 'have' && !have) continue;
+    if (state.which === 'missing' && have) continue;
+    out.push(n);
+  }
+  return out;
+}
+
+function render() {
+  const all = list(), pages = Math.max(1, Math.ceil(all.length / PER));
+  state.page = Math.min(state.page, pages);
+  const shown = all.slice((state.page - 1) * PER, state.page * PER);
+  const params = new URLSearchParams();
+  if (state.page > 1) params.set('page', state.page);
+  if (state.rarity) params.set('rarity', state.rarity);
+  if (state.which !== 'all') params.set('which', state.which);
+  history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
+
+  $('grid').replaceChildren(...shown.map((n) => {
+    if (!album.got[n]) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = pad(n);
+      e.setAttribute('aria-label', `No. ${n}, not yet in the album`);
+      return e;
+    }
+    const c = card(n), a = document.createElement('a');
+    a.href = `card.html?n=${n}`;
+    a.title = `No. ${pad(n)} · ${c.name} · ${c.rarity.id}`;
+    a.setAttribute('aria-label', `No. ${n}, ${c.name}, ${c.rarity.id}`);
+    a.append(cardCanvas(c, 1));
+    if (album.got[n][1] > 1) { const x = document.createElement('span'); x.className = 'x'; x.textContent = `×${album.got[n][1]}`; a.append(x); }
+    return a;
+  }));
+  if (!shown.length) {
+    const none = document.createElement('p');
+    none.className = 'none';
+    none.textContent = state.which === 'have' ? 'No cards here yet. Open today\'s pack to start.' : 'Nothing missing here: every card of this kind is in your album.';
+    $('grid').replaceChildren(none);
+  }
+  $('page').textContent = `page ${state.page} / ${pages} · ${all.length.toLocaleString('en')} slots`;
+  $('prev').disabled = state.page <= 1;
+  $('next').disabled = state.page >= pages;
+}
+
+$('rarity').onchange = () => { state.rarity = $('rarity').value; state.page = 1; render(); };
+$('which').onchange = () => { state.which = $('which').value; state.page = 1; render(); };
+$('prev').onclick = () => { state.page--; render(); };
+$('next').onclick = () => { state.page++; render(); };
+$('jump').onsubmit = (e) => {
+  e.preventDefault();
+  const n = Math.max(1, Math.min(MAX, Number($('goto').value) || 1));
+  // show the page that holds n, in the full list
+  state.rarity = ''; state.which = 'all';
+  $('rarity').value = ''; $('which').value = 'all';
+  state.page = Math.ceil(n / PER);
+  render();
+};
+document.addEventListener('keydown', (e) => {
+  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft' && !$('prev').disabled) $('prev').click();
+  if (e.key === 'ArrowRight' && !$('next').disabled) $('next').click();
+});
+render();
+</script>
+</body>
+</html>

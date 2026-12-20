@@ -2,7 +2,7 @@
 
 **A collection of 9,999 generated specimens, one for each number.** In botany a holotype is the single specimen that defines a species. Here every number from 1 to 9,999 is one: its form, inks, rarity and invented Latin name all come from the number, and they are always the same.
 
-Status: **phase 2.** One page draws card No. N, front and back, and turns it over on a click. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. See [PLAN.md](PLAN.md) for the phases ahead: daily packs, an album kept on the device, PNG export and shareable albums.
+Status: **phase 3.** Open a pack of 4 cards a day and keep them in an album on your device. Any card can also be looked up by number. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. See [PLAN.md](PLAN.md) for the phases ahead: PNG export, shareable albums and the Pages site.
 
 ## Run
 
@@ -12,7 +12,35 @@ Plain HTML and ES modules, no build step, no dependencies. Serve the folder:
 python3 -m http.server 9133 --bind 127.0.0.1 --directory holotype
 ```
 
-Open <http://127.0.0.1:9133/?n=42>.
+Open <http://127.0.0.1:9133/>.
+
+## Pages
+
+| page | what it does |
+| --- | --- |
+| **Pack** (`index.html`) | today's pack, sealed. **Open the pack** fans out 4 cards face down; click each to turn it over, or **Turn them all over**. New cards are marked NEW. Below, the last seven days: a pack keeps for a week, so a missed day can still be opened, and an opened day shows its cards again. |
+| **Album** (`album.html`) | every number in pages of 30. Cards you have show their front, with ×2 when you've opened a card more than once; empty slots are hatched and show only the number. Filter by rarity, show every slot, only your cards or only the missing ones, and jump to a number. The tally shows how many of each rarity you have. Page and filters live in the URL. |
+| **Card** (`card.html?n=42`) | any card by number, front and back, with its name, rarity, inks and the day it entered your album. |
+
+### The daily pack
+
+- 4 different numbers, drawn evenly from 1 to 9,999 by a seed made from the date (`YYYY-MM-DD`, local time). The same date gives the same pack on every device.
+- If all four are common, the last card is drawn again from uncommon or better. Every pack has at least one.
+- The cards are sorted from common to gilded, so the best one is turned over last.
+- Over ten years of dates, packs come out 63.6% common, 26.4% uncommon, 8.8% rare and 1.2% gilded. The rule above moves some commons up from the collection's 70%.
+- Packs use the device's clock, and there is no server. Moving the clock gives other days' packs. The collection is for fun, not a contest.
+
+### The album
+
+Kept in `localStorage` under `holotype.album.v1`, and it never leaves the browser:
+
+```json
+{ "v": 1, "got": { "438": ["2026-12-20", 1] }, "opened": ["2026-12-20"] }
+```
+
+For each card: the day it first came out of a pack, and how many times it has come out. `opened` lists the days already opened, so a day can't be opened twice. A damaged entry starts a fresh album rather than breaking the page.
+
+### Card page controls
 
 | control | key | what it does |
 | --- | --- | --- |
@@ -71,6 +99,8 @@ The check builds all 9,999 cards twice. It fails if:
 - the register doesn't match the rarity;
 - a name repeats, doesn't fit the card, is blocked, or uses *aureo-* off a gilded card;
 - the kind and style that `species(n)` predicts differ from what AGAR drew;
+- over ten years of dates, a pack has fewer than 4 different cards, has no uncommon or better, or comes out differently on two calls;
+- opening the same day twice changes the album;
 - any card differs from `tools/golden.txt`, the stored hash of every card.
 
 After a deliberate change, run `node tools/check.mjs --update` and commit the new `golden.txt` with it.
@@ -95,7 +125,13 @@ Palette: paper `#f2ead8`, blue `#1d3b8f`, red `#e0452e`, green `#2f7a4a`, gold `
 | `holotype.js` | `card(n)`: seed, rarity, ink map, name and the specimen grid. Pure, runs in Node. |
 | `names.js` | genus roots, endings, epithet stems and the blocklist |
 | `render.js` | `drawFront(ctx, card, scale)` and `drawBack(ctx, scale)` on a 75 × 110 cell grid |
-| `index.html` | the card page, `?n=` picks the card |
+| `pack.js` | `packFor(day)`, `dayKey()`, `recentDays()`. Pure, runs in Node. |
+| `album.js` | load, save and open a pack into the album (`localStorage`) |
+| `ui.js` | DOM helpers: a card canvas, a card that turns over, the nav count |
+| `style.css` | shared page style and the turn-over card |
+| `index.html` | the daily pack (an old `?n=` link goes on to the card page) |
+| `album.html` | the album |
+| `card.html` | one card by number |
 | `tools/check.mjs` | checks all 9,999 cards (see above) |
 | `tools/ladder.html` | the four rarities, full size and album size |
 | `tools/golden.txt` | one hash per card, plus a total |

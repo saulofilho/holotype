@@ -4,6 +4,9 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { card, species, MAX, RARITIES, FLOOR, extent as extentOf } from '../holotype.js';
 import { BLOCK, MAX_GENUS, MAX_EPITHET } from '../names.js';
+import { packFor, dayKey, PACK_SIZE } from '../pack.js';
+import { rarityOf } from '../holotype.js';
+import { openPack } from '../album.js';
 
 const GOLDEN = new URL('./golden.txt', import.meta.url);
 const update = process.argv.includes('--update');
@@ -55,6 +58,26 @@ for (let n = 1; n <= MAX; n++) {
 }
 for (const r of RARITIES) if (counts[r.id] !== r.count) fail(`${r.id}: ${counts[r.id]} cards, expected ${r.count}`);
 
+// packs: ten years of days from 2026-01-01
+const packRarity = {}, seen = new Set();
+let packDays = 0;
+for (let i = 0; i < 3653; i++) {
+  const key = dayKey(new Date(2026, 0, 1 + i)), p = packFor(key);
+  packDays++;
+  if (p.length !== PACK_SIZE || new Set(p).size !== PACK_SIZE) fail(`pack ${key}: not ${PACK_SIZE} distinct cards`);
+  if (p.some((n) => n < 1 || n > MAX)) fail(`pack ${key}: number out of range`);
+  if (!p.some((n) => rarityOf(n).id !== 'common')) fail(`pack ${key}: no uncommon or better`);
+  if (packFor(key).join() !== p.join()) fail(`pack ${key}: two calls differ`);
+  for (const n of p) { packRarity[rarityOf(n).id] = (packRarity[rarityOf(n).id] || 0) + 1; seen.add(n); }
+}
+// album: opening a day twice adds nothing
+{
+  const a = { v: 1, got: {}, opened: [] };
+  openPack(a, '2026-12-20');
+  const before = JSON.stringify(a);
+  if (openPack(a, '2026-12-20').some((c) => c.fresh) || JSON.stringify(a) !== before) fail('album: opening a pack twice changed the album');
+}
+
 const head = `# HOLOTYPE golden hashes: one line per card (No. 1 first), then the total.\n# Regenerate only for a deliberate change: node tools/check.mjs --update\n`;
 const golden = head + perCard.join('\n') + `\ntotal ${total.toString(16).padStart(8, '0')}\n`;
 if (update) writeFileSync(GOLDEN, golden);
@@ -70,6 +93,8 @@ console.log('rarity  ', RARITIES.map((r) => `${r.id} ${counts[r.id]}`).join(' ·
 console.log('inks    ', Object.entries(inkCount).sort().map(([k, v]) => `${k}: ${v}`).join(' · '));
 const genera = new Set([...names.keys()].map((k) => k.split(' ')[0]));
 console.log(`names    ${names.size} unique, ${genera.size} genera`);
+const pc = packDays * PACK_SIZE;
+console.log(`packs    ${packDays} days · ` + RARITIES.slice().reverse().map((r) => `${r.id} ${((packRarity[r.id] || 0) / pc * 100).toFixed(1)}%`).join(' · ') + ` · ${seen.size} different cards`);
 console.log(`sparse   ${sparse} under ${FLOOR * 100}% inked (allowed: thin forms such as worms and topo lines)`);
 console.log(`total    ${total.toString(16).padStart(8, '0')}${update ? '  (golden.txt written)' : ''}`);
 if (fails.length) { console.error(`\nFAIL ${fails.length}\n  ` + fails.slice(0, 20).join('\n  ')); process.exit(1); }

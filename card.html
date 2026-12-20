@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOLOTYPE · card</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  form { display: flex; gap: 8px; align-items: center; margin-bottom: 24px; }
+  input { width: 90px; }
+  #card { width: 300px; height: 440px; }
+  dl { margin-top: 24px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; font-size: 12px; color: #bfb398; }
+  dt { color: #7d715c; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="mark" href="./">HOLOTYPE</a>
+  <a href="./">Pack</a>
+  <a href="album.html">Album</a>
+  <a href="card.html" aria-current="page">Card</a>
+  <span class="count" id="count"></span>
+</nav>
+<p class="sub">Any card from 1 to 9999. The number is the seed: <code>card.html?n=42</code></p>
+<form id="f">
+  <label>No. <input id="n" type="number" min="1" max="9999"></label>
+  <button type="submit">Show</button>
+  <button type="button" id="prev">←</button>
+  <button type="button" id="next">→</button>
+  <button type="button" id="rand">Random</button>
+  <button type="button" id="flip">Flip</button>
+</form>
+<div class="card" id="card" tabindex="0" role="button" aria-label="Card, press to flip">
+  <div class="inner">
+    <canvas class="front" id="front" width="300" height="440"></canvas>
+    <canvas class="back" id="back" width="300" height="440"></canvas>
+  </div>
+</div>
+<p class="cap">Click the card (or press F) to turn it over. The back is the same for every card.</p>
+<dl id="info"></dl>
+<script type="module">
+import { card, MAX, pad } from './holotype.js';
+import { load } from './album.js';
+import { navCount } from './ui.js';
+import { drawFront, drawBack } from './render.js';
+
+const $ = (id) => document.getElementById(id);
+const album = load();
+navCount(album);
+const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+const S = 4 * dpr; // 4 px per cell, times the screen's pixel ratio
+for (const id of ['front', 'back']) { $(id).width = 75 * S; $(id).height = 110 * S; }
+
+function show(n) {
+  const c = card(n);
+  $('n').value = c.n;
+  history.replaceState(null, '', `?n=${c.n}`);
+  document.title = `HOLOTYPE · No. ${pad(c.n)}`;
+  drawFront($('front').getContext('2d'), c, S);
+  $('info').innerHTML = [
+    ['number', `No. ${pad(c.n)}`], ['name', `<i>${c.name}</i>`], ['rarity', `<span class="metal m-${c.rarity.id}"></span>${c.rarity.id}`],
+    ['inks', c.inks.join(' + ')], ['off register', Object.keys(c.off).join(', ') || 'none'],
+    ['album', album.got[c.n] ? `since ${album.got[c.n][0]}` + (album.got[c.n][1] > 1 ? ` · opened ${album.got[c.n][1]} times` : '') : 'not yet'],
+    ['agar', `${c.kind} · ${c.style} · span ${c.span} · seed ${c.seed}`],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+drawBack($('back').getContext('2d'), S);
+const cur = () => Number($('n').value) || 1;
+$('f').onsubmit = (e) => { e.preventDefault(); show(cur()); };
+$('prev').onclick = () => show(cur() <= 1 ? MAX : cur() - 1);
+$('next').onclick = () => show(cur() >= MAX ? 1 : cur() + 1);
+$('rand').onclick = () => show(1 + Math.floor(Math.random() * MAX));
+const flip = () => $('card').classList.toggle('flipped');
+$('card').onclick = flip;
+$('flip').onclick = flip;
+$('card').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'f' || e.key === 'F') flip();
+  else if (e.key === 'ArrowLeft') $('prev').click();
+  else if (e.key === 'ArrowRight') $('next').click();
+});
+show(Number(new URLSearchParams(location.search).get('n')) || 1);
+</script>
+</body>
+</html>

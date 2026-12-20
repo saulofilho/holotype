@@ -86,12 +86,22 @@ Result:
 - Gold leaf was already its own plate with a stochastic sheen in phase 1. On gilded cards the dark ink takes only the darkest AGAR rank, so the specimen reads as mostly gold with dark accents. That was kept on purpose.
 - Skipped: the author line. The footer already says HOLOTYPE, and the edition mark (see Stability) will go there instead.
 
-### Phase 3: pack and album
+### Phase 3: pack and album (done)
 
 - **Daily pack:** 4 cards, seeded by the local date (`YYYY-MM-DD`), always at least one uncommon or better. Opened with a fan animation; the same day always gives the same 4 cards on every device.
 - **Album:** saved in `localStorage` (a 9,999-bit set, about 1.25 KB). Pages of 30 slots; empty slots are hatched and show only the number; filled slots show a thumbnail with its frame metal. Filters by rarity and "missing only", and a count per rarity.
 - Past packs: you can open today's pack and (optionally) any missed day of the last 7, so a collection grows by at most 4 a day. Decided in this phase.
 - A card page: `card.html?n=42` with front, back, name, rarity and when it entered the album.
+
+Result:
+
+- Pages: `index.html` is now the pack, `album.html` the album, `card.html` one card. An old `index.html?n=42` link forwards to `card.html?n=42`. Shared `style.css`, `ui.js`, nav with the album count.
+- Pack: `pack.js`, pure. 4 different numbers drawn evenly from 1..9,999 by the date; if all are common, the last card is redrawn from uncommon or better; sorted so the best card is turned over last. The pack is a sealed paper envelope; opening deals 4 cards face down into a fan. Each one turns over on a click; the reduced-motion setting drops the animation.
+- **Past packs, decided:** the last 7 days, today included, can be opened. A collection grows by at most 4 cards a day, and missing a day or two costs nothing. Opened days show their cards again.
+- Album storage: not the bit set the plan named. It keeps `{ got: { n: [first day, times] }, opened: [days] }`, because the card page shows when a card arrived and the album marks repeats. That is about 20 bytes a card. The bit set comes in phase 4, for sharing only.
+- Album: pages of 30, empty slots hatched with their number, ×N for repeats, filters by rarity and every / have / missing, jump to a number, a tally per rarity. State lives in the URL.
+- Check: ten years of packs (3,653 days) pass the rules. Shares: common 63.6%, uncommon 26.4%, rare 8.8%, gilded 1.2%, with 7,667 different cards seen. Opening a day twice changes nothing. The golden is unchanged (`2a1fb81c`).
+- No anti-cheat: packs follow the device clock. There's no server to check against, and none is planned.
 
 ### Phase 4: export and sharing
 
