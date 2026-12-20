@@ -54,7 +54,7 @@ Measured over all 9,999 cards in Node (about 1 ms a card):
 - Names: 9,962 unique of 9,999 with the draft syllables. Phase 2 must make them all unique.
 - Gilded is the strongest look already. The pewter frame of a common card is close to the silver of a rare one at thumbnail size, so phase 2 needs more contrast between them.
 
-### Phase 1: seeded generator → card renderer
+### Phase 1: seeded generator → card renderer (done)
 
 - `holotype.js`: `card(n)` returns `{ n, seed, rarity, inks, name, el }` and is pure (runs in Node).
 - `render.js`: `drawFront(ctx, card, scale)` and `drawBack(ctx, scale)`, one card size (a 75 × 110 cell grid, drawn at any integer scale).
@@ -62,6 +62,15 @@ Measured over all 9,999 cards in Node (about 1 ms a card):
 - Back: the same for every card, a herbarium-sheet pattern: ruled label, collector's box, a stamp.
 - Flip on click (CSS 3D, with a still fallback for `prefers-reduced-motion`).
 - `tools/check.mjs`: renders the data of all 9,999 cards in Node, asserts that the counts per rarity are exact, that no card is blank or nearly blank, and that `card(n)` is identical across two runs. It writes a hash of all 9,999 cards to `tools/golden.txt`.
+
+Result:
+
+- Zoom: when a specimen fills too little of the well it's drawn again at span 0.84, then 0.68, then 0.56, stopping before ink touches the well's edge. Of the 9,999, 8,797 keep span 1.04.
+- The one-ink alternation is kept only when it holds at least 45% of the form.
+- One AGAR ink on a multi-ink card is split into depth bands, or mixed by stochastic dither when the form is too thin. Bayer aliased with the 2-cell lattice of dotted `topo`.
+- Every uncommon card now has 2 inks, every rare card 2 or 3, and every gilded card gold plus a dark ink. No card is under 2% inked or smaller than 30% of the well. The 50 cards under 4% are thin worms and contour lines, and they read clearly.
+- Golden total `7c1b2f06`. The page turns the card over in 3D on a click or `F`.
+- Not done here, moved to phase 2: frame contrast (pewter and silver), unique names.
 
 ### Phase 2: rarity and names
 

@@ -1,0 +1,63 @@
+// Checks every card from 1 to 9999 and compares them with tools/golden.txt.
+//   node tools/check.mjs           check (fails if any card changed)
+//   node tools/check.mjs --update  rewrite golden.txt after a deliberate change
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { card, MAX, RARITIES, FLOOR, extent as extentOf } from '../holotype.js';
+
+const GOLDEN = new URL('./golden.txt', import.meta.url);
+const update = process.argv.includes('--update');
+const fails = [];
+const fail = (msg) => fails.push(msg);
+
+// FNV-1a over a card's data: everything that decides how it looks
+function fnv(h, str) {
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+const key = (c) => [c.n, c.seed, c.rarity.id, c.name, c.kind, c.style, c.span, c.inks.join('+'),
+  JSON.stringify(c.off), c.g.map((k) => (k ? k[0] : '.')).join('')].join('|');
+
+const t0 = Date.now();
+const counts = {}, inkCount = {}, perCard = [];
+let total = 2166136261, sparse = 0;
+for (let n = 1; n <= MAX; n++) {
+  const c = card(n);
+  const k = key(c);
+  if (key(card(n)) !== k) fail(`No. ${n}: two calls differ`);
+  counts[c.rarity.id] = (counts[c.rarity.id] || 0) + 1;
+  inkCount[`${c.rarity.id} ${c.inks.length}`] = (inkCount[`${c.rarity.id} ${c.inks.length}`] || 0) + 1;
+
+  // blank: too few cells, or all of them in a small corner of the well
+  const cover = c.g.filter(Boolean).length / c.g.length, extent = extentOf(c.g, c.N);
+  if (cover < 0.02 || extent < 0.3) fail(`No. ${n}: nearly blank (${(cover * 100).toFixed(1)}% inked, extent ${extent.toFixed(2)})`);
+  if (cover < FLOOR) sparse++;
+
+  const want = { common: 1, uncommon: 2, rare: 2, gilded: 2 }[c.rarity.id];
+  if (c.inks.length < want) fail(`No. ${n}: ${c.rarity.id} with ${c.inks.length} ink(s)`);
+  if (c.rarity.id === 'gilded' && !c.inks.includes('gold')) fail(`No. ${n}: gilded without gold`);
+  if (c.rarity.id !== 'gilded' && c.inks.includes('gold')) fail(`No. ${n}: gold on a ${c.rarity.id} card`);
+  if ((c.rarity.id === 'rare' || c.rarity.id === 'gilded') !== Object.keys(c.off).length > 0) fail(`No. ${n}: register does not match rarity`);
+
+  const h = fnv(2166136261, k);
+  perCard.push(h.toString(16).padStart(8, '0'));
+  total = fnv(total, h.toString(16));
+}
+for (const r of RARITIES) if (counts[r.id] !== r.count) fail(`${r.id}: ${counts[r.id]} cards, expected ${r.count}`);
+
+const head = `# HOLOTYPE golden hashes: one line per card (No. 1 first), then the total.\n# Regenerate only for a deliberate change: node tools/check.mjs --update\n`;
+const golden = head + perCard.join('\n') + `\ntotal ${total.toString(16).padStart(8, '0')}\n`;
+if (update) writeFileSync(GOLDEN, golden);
+else if (!existsSync(GOLDEN)) fail('tools/golden.txt is missing: run with --update once');
+else {
+  const old = readFileSync(GOLDEN, 'utf8').split('\n').filter((l) => /^[0-9a-f]{8}$/.test(l));
+  const changed = perCard.map((h, i) => (h !== old[i] ? i + 1 : 0)).filter(Boolean);
+  if (changed.length) fail(`${changed.length} card(s) changed since golden.txt, e.g. No. ${changed.slice(0, 8).join(', ')}`);
+}
+
+console.log(`${MAX} cards in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log('rarity  ', RARITIES.map((r) => `${r.id} ${counts[r.id]}`).join(' · '));
+console.log('inks    ', Object.entries(inkCount).sort().map(([k, v]) => `${k}: ${v}`).join(' · '));
+console.log(`sparse   ${sparse} under ${FLOOR * 100}% inked (allowed: thin forms such as worms and topo lines)`);
+console.log(`total    ${total.toString(16).padStart(8, '0')}${update ? '  (golden.txt written)' : ''}`);
+if (fails.length) { console.error(`\nFAIL ${fails.length}\n  ` + fails.slice(0, 20).join('\n  ')); process.exit(1); }
+console.log('\nOK');
