@@ -8,6 +8,7 @@ import { packFor, dayKey, PACK_SIZE } from '../pack.js';
 import { rarityOf } from '../holotype.js';
 import { openPack } from '../album.js';
 import { encode, decode } from '../share.js';
+import { seals, newSeals } from '../seals.js';
 import { rng } from '../vendor/agar.js';
 
 const GOLDEN = new URL('./golden.txt', import.meta.url);
@@ -101,6 +102,30 @@ const shareLen = {};
     try { decode(bad); } catch { threw = true; }
     if (!threw) fail(`share: damaged string "${bad}" was accepted`);
   }
+}
+
+// seals: known albums earn exactly what they should
+{
+  const earned = (a) => seals(a).filter((x) => x.earned).map((x) => x.id).sort().join(' ');
+  const album = (nums, opened = []) => ({ v: 1, got: Object.fromEntries(nums.map((n) => [n, ['2026-12-20', 1]])), opened });
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const expect = (name, a, want) => { if (earned(a) !== want) fail(`seals: ${name} earned "${earned(a)}", expected "${want}"`); };
+  expect('empty album', album([]), '');
+  // one plain common card (the first common number)
+  const common = range(1, MAX).find((n) => rarityOf(n).id === 'common');
+  expect('one common', album([common], ['2026-12-20']), 'first');
+  const gilded = range(1, MAX).find((n) => rarityOf(n).id === 'gilded');
+  if (!earned(album([gilded])).includes('gold')) fail('seals: a gilded card did not earn gold');
+  if (!earned(album(range(31, 60))).includes('page')) fail('seals: page 2 full did not earn a full page');
+  if (earned(album(range(31, 59))).includes('page')) fail('seals: 29 of 30 earned a full page');
+  if (!earned(album(range(9991, 9999))).includes('page')) fail('seals: the short last page full did not earn a full page');
+  const week = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
+  if (!earned(album([1], week)).includes('streak7')) fail('seals: 7 days in a row did not earn seven days');
+  if (earned(album([1], week.filter((d) => d !== '2026-12-17'))).includes('streak7')) fail('seals: a gap still earned seven days');
+  if (!earned(album([1], ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'])).includes('streak7')) fail('seals: a streak across new year broke');
+  const all = album(range(1, MAX));
+  if (seals(all).some((x) => !x.earned && !x.id.startsWith('streak'))) fail('seals: a full album misses a seal');
+  if (newSeals(album([]), album([common])).map((x) => x.id).join() !== 'first') fail('seals: newSeals wrong');
 }
 
 const head = `# HOLOTYPE golden hashes: one line per card (No. 1 first), then the total.\n# Regenerate only for a deliberate change: node tools/check.mjs --update\n`;

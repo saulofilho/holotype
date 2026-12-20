@@ -117,10 +117,18 @@ Result:
 - The check covers the round trip for 10 albums, URL safety, and refusal of 5 damaged strings.
 - Downloads were checked in the preview by intercepting the link click, so no files were written.
 
-### Phase 5: achievements (optional)
+### Phase 5: achievements (done)
 
 - Small seals awarded on the album page: first gilded, a full page of 30, all of one kind, a 7-day streak, 100 cards.
 - Computed from the album bits and the open log only, nothing else stored.
+
+Result:
+
+- Twelve seals in `seals.js`: card counts (1, 28, 100, 1,000), one per metal (copper, silver, gold), a full page, every kind, every style, and runs of 7 and 30 days.
+- **Changed from the plan:** "all of one kind" was dropped. Each kind has about 900 cards, so at 4 a day that would take years. Instead there are "every form" (one card of each of the 11 kinds) and "every hand" (one of each of the 10 styles).
+- A streak counts pack days, not opening days, so catching up a missed day within the week keeps it. This follows the gentle rule from phase 3.
+- Seals are rings stamped in one ink: blue for counts, red for copper and silver, gold for gold and days, green for page and variety. One not yet earned is hatched, with its progress. New seals stamp in on the pack page after the cards are turned.
+- The check covers nine known albums.
 
 ### Phase 6: Pages site
 

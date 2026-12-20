@@ -2,7 +2,7 @@
 
 **A collection of 9,999 generated specimens, one for each number.** In botany a holotype is the single specimen that defines a species. Here every number from 1 to 9,999 is one: its form, inks, rarity and invented Latin name all come from the number, and they are always the same.
 
-Status: **phase 4.** Open a pack of 4 cards a day and keep them in an album on your device. Any card can also be looked up by number. Save cards and packs as PNG, and share an album as a link. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. See [PLAN.md](PLAN.md) for what's left: optional achievements and the Pages site.
+Status: **phase 5.** Open a pack of 4 cards a day and keep them in an album on your device. Any card can also be looked up by number. Save cards and packs as PNG, share an album as a link, and earn seals as it grows. Each card has a unique invented name, and its frame shows its rarity. A Node check guards all 9,999 cards. See [PLAN.md](PLAN.md) for what's left: the Pages site.
 
 ## Run
 
@@ -29,6 +29,27 @@ Open <http://127.0.0.1:9133/>.
 | a card, front or back | 1200 × 1760 (16 px per cell: 4× the screen size) | `holotype-0042-front.png` |
 | a card, both sides | 2784 × 2016, side by side on the page's dark ground | `holotype-0042-both.png` |
 | a day's pack | 2400 × 1500, the four fanned out on ruled paper, with the date and numbers | `holotype-pack-2026-12-20.png` |
+
+### Seals
+
+Twelve seals mark a growing album. They appear on the album page, and a pack that earns one stamps it in after its cards are turned over. Seals are worked out from the album itself: which numbers you hold, and which days' packs you opened. Nothing extra is stored, so a seal can't drift from the album it describes.
+
+| seal | mark | earned by |
+| --- | --- | --- |
+| First specimen | I | opening a pack |
+| A week of packs | XXVIII | holding 28 different cards |
+| Centuria | C | holding 100 different cards |
+| Millenaria | M | holding 1,000 different cards |
+| Copper | Cu | finding an uncommon card |
+| Silver | Ag | finding a rare card |
+| Gold leaf | Au | finding a gilded card |
+| A full page | XXX | filling all 30 slots of one album page (the last page, Nos. 9,991–9,999, fills at 9) |
+| Every form | XI | one card of each of the 11 kinds |
+| Every hand | X | one card of each of the 10 styles |
+| Seven days | VII | the packs of 7 days in a row; a missed day caught up within the week counts |
+| A month of days | XXX | the packs of 30 days in a row |
+
+A seal not yet earned is a hatched outline with its progress (`130 / 1,000`). Hover it to see how it's earned. A shared album shows no seals, because its link carries no days.
 
 ### Sharing an album
 
@@ -126,6 +147,7 @@ The check builds all 9,999 cards twice. It fails if:
 - the kind and style that `species(n)` predicts differ from what AGAR drew;
 - over ten years of dates, a pack has fewer than 4 different cards, has no uncommon or better, or comes out differently on two calls;
 - opening the same day twice changes the album;
+- a known album earns the wrong seals (empty, one card, a gilded card, a full page and 29 of 30, the short last page, a 7-day streak with and without a gap, a streak across new year, a full album);
 - an album doesn't survive the trip through a share link (empty, one card, the last card, full, and six random sizes), a link isn't URL-safe, or a damaged link is accepted;
 - any card differs from `tools/golden.txt`, the stored hash of every card.
 
@@ -155,6 +177,7 @@ Palette: paper `#f2ead8`, blue `#1d3b8f`, red `#e0452e`, green `#2f7a4a`, gold `
 | `album.js` | load, save and open a pack into the album (`localStorage`) |
 | `share.js` | `encode(numbers)` and `decode(string)` for album links. Pure, runs in Node. |
 | `export.js` | PNG downloads: `cardPNG(n, side)` and `packPNG(day)` |
+| `seals.js` | `seals(album)` and `newSeals(before, after)`. Pure, runs in Node. |
 | `ui.js` | DOM helpers: a card canvas, a card that turns over, the nav count |
 | `style.css` | shared page style and the turn-over card |
 | `index.html` | the daily pack (an old `?n=` link goes on to the card page) |

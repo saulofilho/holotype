@@ -71,7 +71,8 @@
 import { card, pad } from './holotype.js';
 import { packFor, dayKey, recentDays } from './pack.js';
 import { load, save, openPack, isOpened } from './album.js';
-import { flipCard, navCount } from './ui.js';
+import { flipCard, navCount, sealEl } from './ui.js';
+import { newSeals } from './seals.js';
 import { packPNG } from './export.js';
 
 // a numbered card link from the old single-card page
@@ -106,8 +107,11 @@ function sealed() {
   $('actions').firstChild.focus({ preventScroll: true });
 }
 
+let fresh = [];
 function tear() {
+  const before = JSON.parse(JSON.stringify(album));
   const result = openPack(album, day);
+  fresh = newSeals(before, album);
   save(album);
   navCount(album);
   $('env').classList.add('tearing');
@@ -156,8 +160,23 @@ function done() {
   p.innerHTML = day === today ? 'In your album. The next pack comes tomorrow. <a href="album.html">See the album</a>' : '<a href="album.html">See the album</a>';
   const save = button('Save pack PNG', () => packPNG(day));
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;gap:14px;align-items:center';
-  wrap.append(save, p);
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;align-items:center';
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:14px;align-items:center';
+  row.append(save, p);
+  wrap.append(row);
+  // seals this pack earned, stamped in
+  if (fresh.length) {
+    const box = document.createElement('div');
+    box.innerHTML = `<p class="cap" style="text-align:center">New seal${fresh.length > 1 ? 's' : ''}</p>`;
+    const list = document.createElement('div');
+    list.className = 'seals';
+    list.style.justifyContent = 'center';
+    list.append(...fresh.map((x) => sealEl(x, true)));
+    box.append(list);
+    wrap.append(box);
+    fresh = [];
+  }
   return wrap;
 }
 

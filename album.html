@@ -48,6 +48,10 @@
   <span class="cap" id="shareNote" style="margin:0"></span>
 </div>
 <div class="tally" id="tally"></div>
+<section id="sealBox">
+  <h1>SEALS <span class="cap" id="sealCount" style="letter-spacing:0"></span></h1>
+  <div class="seals" id="seals"></div>
+</section>
 <div class="tools">
   <label>Rarity
     <select id="rarity">
@@ -79,7 +83,8 @@
 <script type="module">
 import { card, rarityOf, MAX, RARITIES, pad } from './holotype.js';
 import { load } from './album.js';
-import { cardCanvas, navCount } from './ui.js';
+import { cardCanvas, navCount, sealEl } from './ui.js';
+import { seals } from './seals.js';
 import { encode, decode } from './share.js';
 
 const $ = (id) => document.getElementById(id);
@@ -127,6 +132,14 @@ const q = new URLSearchParams(location.search);
 const state = { page: Math.max(1, Number(q.get('page')) || 1), rarity: q.get('rarity') || '', which: q.get('which') || 'all' };
 $('rarity').value = state.rarity;
 $('which').value = state.which;
+
+// seals: your own album only (a shared link carries no days, so no streaks)
+if (theirs) $('sealBox').hidden = true;
+else {
+  const list = seals(album);
+  $('seals').replaceChildren(...list.map((x) => sealEl(x)));
+  $('sealCount').textContent = `${list.filter((x) => x.earned).length} of ${list.length}. Hover a seal to see how it is earned.`;
+}
 
 const tally = Object.fromEntries(RARITIES.map((r) => [r.id, 0]));
 for (const n of theirs ? theirs : Object.keys(album.got).map(Number)) tally[rarityOf(n).id]++;

@@ -33,3 +33,14 @@ export function navCount(album) {
   const el = document.getElementById('count');
   if (el) el.textContent = `${Object.keys(album.got).length} / ${MAX.toLocaleString('en')} in album`;
 }
+
+// one seal as a figure: the mark, the title, and progress while not earned
+export function sealEl(x, fresh = false) {
+  const f = document.createElement('figure');
+  f.className = `seal ${x.earned ? 'on' : 'off'} ink-${x.ink}${fresh ? ' fresh' : ''}`;
+  f.title = x.how;
+  const size = x.mark.length > 4 ? ' style="font-size:10px"' : x.mark.length > 3 ? ' style="font-size:12px"' : '';
+  f.innerHTML = `<i aria-hidden="true"${size}>${x.mark}</i><b>${x.title}</b>${x.earned ? '' : `${x.have.toLocaleString('en')} / ${x.need.toLocaleString('en')}`}`;
+  f.setAttribute('aria-label', `${x.title}: ${x.earned ? 'earned' : `${x.have} of ${x.need}`}. ${x.how}`);
+  return f;
+}
